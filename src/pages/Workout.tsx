@@ -206,15 +206,31 @@ function WorkoutDay({ iso }: { iso: string }) {
   const swap = info.travel ? undefined : data.swaps?.[iso]
   const [swapOpen, setSwapOpen] = useState(false)
   const plannedType = getDayInfo(iso, { ...data, swaps: undefined }).dayType
-  // A rest day can take any workout on the plan's week; a workout day goes to a softer session.
-  const swapTargets: { dayType: DayType; short: string }[] =
-    plannedType === 'rest'
-      ? [...new Set(Object.keys(plan.week).sort((a, b) => ((+a + 6) % 7) - ((+b + 6) % 7)).map((wd) => plan.week[+wd]))]
-          .filter((t) => t !== 'rest')
-          .map((t) => ({ dayType: t, short: plan.sessions[t].label.split(' —')[0].replace(/ \(.*\)$/, '') }))
-          .concat(plan.sessions.cardio ? [{ dayType: 'cardio', short: 'Cardio' }] : [])
-      : SWAP_SESSIONS.filter((t) => plan.swapTo.includes(t.dayType) && t.dayType !== plannedType)
-  const swapReasons = (plannedType === 'rest' ? SWAP_REASONS_FROM_REST : SWAP_REASONS_SOFTER).map((id) => SWAP_REASONS.find((r) => r.id === id)!)
+  // Any day can take another workout on the plan's week (e.g. yesterday's missed session,
+  // listed first); a workout day can also go to a softer session.
+  const yesterday = addDays(iso, -1)
+  const yesterdayType = getDayInfo(yesterday, { ...data, swaps: undefined }).dayType
+  const shortOf = (t: DayType) => plan.sessions[t].label.split(' —')[0].replace(/ \(.*\)$/, '')
+  const weekWorkouts = [...new Set(Object.keys(plan.week).sort((a, b) => ((+a + 6) % 7) - ((+b + 6) % 7)).map((wd) => plan.week[+wd]))]
+    .filter((t) => t !== 'rest' && t !== plannedType)
+    .sort((a, b) => (b === yesterdayType ? 1 : 0) - (a === yesterdayType ? 1 : 0))
+    .map((t) => ({ dayType: t, short: t === yesterdayType ? `Yesterday's: ${shortOf(t)}` : shortOf(t) }))
+  const softerTargets = plannedType === 'rest'
+    ? (plan.sessions.cardio ? [{ dayType: 'cardio' as DayType, short: 'Cardio' }] : [])
+    : SWAP_SESSIONS.filter((t) => plan.swapTo.includes(t.dayType) && t.dayType !== plannedType)
+  const swapTargets: { dayType: DayType; short: string }[] = plannedType === 'rest'
+    ? [...weekWorkouts, ...softerTargets]
+    : [...softerTargets, ...weekWorkouts.filter((w) => w.dayType === yesterdayType || !softerTargets.some((t) => t.dayType === w.dayType))]
+  // Easier session: tired, sore...; another workout: felt good, make up, moved.
+  const swapSofter = !!swap && plannedType !== 'rest' && plan.swapTo.includes(swap.to)
+  const swapReasons = (swapSofter ? SWAP_REASONS_SOFTER : SWAP_REASONS_FROM_REST).map((id) => SWAP_REASONS.find((r) => r.id === id)!)
+  /** Keeps the picked reason when it still fits the new target; doing yesterday's session defaults to "Make up a missed day". */
+  const reasonFor = (to: DayType): SwapReason | null => {
+    const softer = plannedType !== 'rest' && plan.swapTo.includes(to)
+    const fits = (softer ? SWAP_REASONS_SOFTER : SWAP_REASONS_FROM_REST)
+    if (swap?.reason && fits.includes(swap.reason)) return swap.reason
+    return to === yesterdayType && !softer ? 'makeUp' : null
+  }
   const setSwap = (to: DayType | null, reason: SwapReason | null = swap?.reason ?? null) => {
     setData((prev) => {
       const swaps = { ...prev.swaps }
@@ -262,7 +278,7 @@ function WorkoutDay({ iso }: { iso: string }) {
           <div className="subtle">Swap {plannedType === 'rest' ? 'rest day' : swap ? info.swap?.fromShort : info.label.split(' —')[0]} for</div>
           <div className="pill-select" aria-label="Swap to">
             {swapTargets.map((t) => (
-              <button key={t.dayType} className={swap?.to === t.dayType ? 'selected' : ''} onClick={() => setSwap(t.dayType)}>
+              <button key={t.dayType} className={swap?.to === t.dayType ? 'selected' : ''} onClick={() => setSwap(t.dayType, reasonFor(t.dayType))}>
                 {t.short}
               </button>
             ))}
