@@ -11,6 +11,9 @@ import TargetSettings, { type DayTargetRow, type TargetRow } from '../components
 import WeightCard from '../components/WeightCard'
 import { MEAL_SLOTS, PICKABLE_SLOTS, nearestSlot, slotInfo } from '../data/meals'
 import { Link, useParams } from 'react-router-dom'
+import { datesFrom, skippedRun, withFoodSkipped } from '../lib/foodSkip'
+
+const shortDate = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 function uid() {
   return Math.random().toString(36).slice(2, 10)
@@ -140,6 +143,13 @@ function FoodDay({ iso }: { iso: string }) {
   // Earliest first; food logged before times were saved keeps its order at the top.
   const shown = [...entries].sort((a, b) => (hhmmToMinutes(a.time) ?? -1) - (hhmmToMinutes(b.time) ?? -1))
   const [showProgress, setShowProgress] = useState(false)
+  // Vacation: a run of days with food not tracked, so they count as no data instead of 0 kcal.
+  const run = skippedRun(data, iso)
+  const [skipOpen, setSkipOpen] = useState(false)
+  const skipDays = (dates: string[], skipped: boolean) => {
+    setData((prev) => withFoodSkipped(prev, dates, skipped))
+    setSkipOpen(false)
+  }
   const [showForm, setShowForm] = useState(false)
   const [saveAsMeal, setSaveAsMeal] = useState(false)
   const [form, setForm] = useState<MealForm>(EMPTY_FORM)
@@ -277,7 +287,47 @@ function FoodDay({ iso }: { iso: string }) {
       </RoomHeader>
 
       <div className="card">
-        <h2>Totals</h2>
+        <h2 className="card-head">
+          <span>Totals</span>
+          <span className="card-head-btns">
+            <button
+              className={`toggle-chip travel-btn${run || skipOpen ? ' selected' : ''}`}
+              aria-expanded={skipOpen}
+              onClick={() => (run ? skipDays([iso], false) : setSkipOpen((o) => !o))}
+            >
+              {run ? '✓ ' : ''}Vacation
+            </button>
+          </span>
+        </h2>
+        {!run && skipOpen && (
+          <div className="travel-swap swap-panel">
+            <div className="subtle">Not logging food? Skip it from {formatHuman(iso)} for</div>
+            <div className="pill-select" aria-label="Days to skip">
+              {[1, 3, 7, 14].map((n) => (
+                <button key={n} onClick={() => skipDays(datesFrom(iso, n), true)}>
+                  {n === 1 ? 'This day' : `${n} days`}
+                </button>
+              ))}
+            </div>
+            <div className="subtle">Those days count as no data, not 0 kcal: grey on the Home calendar and left out of Progress.</div>
+          </div>
+        )}
+        {run && (
+          <div className="travel-swap swap-panel skip-note">
+            <div>
+              <strong>Not tracking food{run.days > 1 ? ` (${shortDate(run.from)} to ${shortDate(run.to)})` : ' this day'}.</strong>{' '}
+              <span className="subtle">No data on the Home calendar and left out of Progress{entries.length ? ', even with the food below' : ''}.</span>
+            </div>
+            <div className="row">
+              <button className="btn secondary" onClick={() => skipDays([iso], false)}>Track this day</button>
+              {run.days > 1 && (
+                <button className="btn secondary" onClick={() => skipDays(datesFrom(run.from, run.days), false)}>
+                  Track all {run.days}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <div className="stat-grid macro-grid">
           <div style={tracked.protein ? undefined : { gridColumn: 'span 6' }}>
             <div className="stat-value">{Math.round(totals.calories)}</div>

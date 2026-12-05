@@ -2,6 +2,7 @@ import type { AppData, FoodEntry } from '../types'
 import { addDays, hhmmToMinutes, todayISO } from './date'
 import { nutritionTarget, type DayNutritionTarget } from './targets'
 import { MEAL_SLOTS } from '../data/meals'
+import { isFoodSkipped } from './foodSkip'
 
 /** Foods eaten within this many minutes of each other count as one meal. */
 export const MEAL_GAP_MIN = 30
@@ -50,7 +51,8 @@ export function nutritionDays(data: AppData, days: number, end = todayISO()): (N
   for (let i = days - 1; i >= 0; i--) {
     const date = addDays(end, -i)
     const entries = data.food[date]?.entries ?? []
-    if (!entries.length) {
+    // Days marked "not tracking" (vacation) are left out like empty days.
+    if (!entries.length || isFoodSkipped(data, date)) {
       out.push(null)
       continue
     }

@@ -3,6 +3,7 @@ import { useStore } from '../lib/store'
 import { todayISO, formatHuman, formatClock } from '../lib/date'
 import { getDayInfo } from '../lib/session'
 import { nutritionTarget, trackedMacros } from '../lib/targets'
+import { isFoodSkipped } from '../lib/foodSkip'
 import { activePlan } from '../data/templates'
 import RoomHeader from '../components/RoomHeader'
 import WaterGlasses from '../components/WaterGlasses'
@@ -119,6 +120,7 @@ export default function Today() {
 
       <div className="card">
         <h2>Nutrition</h2>
+        {isFoodSkipped(data, iso) && <div className="subtle" style={{ marginBottom: 8 }}>Not tracking food today (vacation).</div>}
         {trackedMacros(data).protein && (
           <>
             <div className="bar-label">

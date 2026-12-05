@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../lib/store'
 import { gradedMacros, trackedMacros } from '../lib/targets'
 import { addDays, formatHuman, formatMinutes, todayISO } from '../lib/date'
+import { isFoodSkipped } from '../lib/foodSkip'
 import {
   MEAL_GAP_MIN,
   average,
@@ -159,6 +160,12 @@ export default function NutritionProgress() {
   const rows = timingRows(timedComplete)
   const windowHours = average(timedComplete.filter((d) => d.mealTimes.length > 1).map((d) => d.mealTimes[d.mealTimes.length - 1].minutes - d.mealTimes[0].minutes)) / 60
   const firstISO = addDays(today, -(range - 1))
+  const skipped = Array.from({ length: range }, (_, i) => addDays(firstISO, i)).filter((d) => isFoodSkipped(data, d)).length
+  const skippedNote = skipped > 0 && (
+    <div className="subtle report-note">
+      {skipped} {skipped === 1 ? 'day' : 'days'} not tracked (vacation) left out.
+    </div>
+  )
 
   // Over target only shows red for macros that count toward on target.
   const graded = gradedMacros(data)
@@ -179,6 +186,7 @@ export default function NutritionProgress() {
       {logged.length === 0 ? (
         <div className="card">
           <div className="subtle">No food logged in the last {range} days yet.</div>
+          {skippedNote}
         </div>
       ) : (
         <>
@@ -277,6 +285,7 @@ export default function NutritionProgress() {
             {complete.length > 0 && logged.some((d) => d.date === today) && (
               <div className="subtle report-note">Averages leave out today until it's over.</div>
             )}
+            {skippedNote}
           </div>
         </>
       )}

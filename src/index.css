@@ -2296,3 +2296,6 @@ details.lift[open] > .lift-summary .lift-name::after {
 .weight-card form .row .btn {
   flex: 1;
 }
+
+/* Vacation: food not tracked on this day */
+.skip-note .row { flex-wrap: wrap; }

@@ -117,6 +117,11 @@ export interface AppData {
   swaps?: Record<string, SessionSwap>
   /** Calorie day picked on the Workout page (easy, moderate or hard), keyed by ISO date; without one the session decides. */
   dayLevels?: Record<string, import('./lib/targets').DayLevel>
+  /**
+   * Days food isn't logged on purpose (vacation), keyed by ISO date. They count as no data:
+   * grey on the Home Food calendar and left out of Nutrition Progress, whatever was logged.
+   */
+  foodSkipped?: Record<string, true>
   /** Which macros count toward on target on the Home calendar; the rest are only tracked. */
   gradedMacros?: Partial<Record<import('./lib/targets').Macro, boolean>>
   /** Which of carbs, fiber and fat this profile logs at all; untracked ones are hidden everywhere. */

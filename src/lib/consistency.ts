@@ -2,6 +2,7 @@ import type { AppData } from '../types'
 import { getDayInfo } from './session'
 import { getTargets, gradedMacros, nutritionTarget } from './targets'
 import { habitDone } from './streaks'
+import { isFoodSkipped } from './foodSkip'
 
 export type Section = 'workout' | 'habits' | 'nutrition' | 'recovery'
 
@@ -66,7 +67,8 @@ const near = (v: number, target: number): Level => within(v, [target * 0.9, targ
  */
 function gradeNutrition(data: AppData, iso: string): Grade {
   const entries = data.food[iso]?.entries ?? []
-  if (!entries.length) return 'none'
+  // A vacation day is no data, even with a coffee or two logged.
+  if (!entries.length || isFoodSkipped(data, iso)) return 'none'
   const t = nutritionTarget(data, iso)
   const on = gradedMacros(data)
   const sum = (k: 'calories' | 'protein' | 'carbs' | 'fiber' | 'fat') => entries.reduce((a, e) => a + (e[k] || 0), 0)
