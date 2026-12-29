@@ -96,6 +96,8 @@ export interface AppData {
   /** Missing only on data saved before profiles existed, which is Fernando's. */
   profile?: Profile
   workouts: Record<string, WorkoutDayLog>
+  /** Workouts from the block before this one, kept only as lift history: "last" weights and strength Progress. */
+  pastWorkouts?: Record<string, WorkoutDayLog>
   food: Record<string, FoodDayLog>
   savedMeals: SavedMeal[]
   habits: Record<string, HabitDayLog>

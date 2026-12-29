@@ -109,6 +109,10 @@ export const MOVES: Record<string, Move> = {
   'Leg Extension': { file: 'leg-extension.png' },
   'Sumo Squat': { file: 'sumo-squat.png' },
   'Kneeling Cable Crunch': { file: 'kneeling-cable-crunch.png' },
+  // Block 2 (data/block2.ts) shows the closest move already drawn.
+  'Barbell row': { file: 'row.png' },
+  'Incline barbell press': { file: 'incline-db-press.png' },
+  'Row warm-up': { file: 'rowing.png', cycle: true },
   // Library-only extras (data/library.ts); Dips is in the calisthenics travel sessions now.
   'Triceps pushdown (machine)': { file: 'triceps-pushdown-machine.png' },
   Dips: { file: 'dips.png' },

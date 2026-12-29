@@ -34,6 +34,8 @@ export interface PlanExercise {
   startKg?: number | null
   /** Whether sets take a weight when first logged; true when missing. */
   weighted?: boolean
+  /** A main lift whose sets and reps follow the plan's 4-week wave (Block 2). */
+  wave?: boolean
 }
 
 export const WEEKLY_TEMPLATE: Record<number, { dayType: DayType; label: string }> = {
