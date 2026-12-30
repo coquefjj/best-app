@@ -18,8 +18,8 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // Offered on Fernando's Block 1 profile until Block 2 exists.
-  const canStartBlock2 = data.profile?.plan.templateId === 'hybrid100' && !index.profiles.some((p) => p.name === BLOCK2_NAME)
+  // Offered only on Fernando's own Block 1 profile, until Block 2 exists; others can be on the same plan.
+  const canStartBlock2 = data.profile?.name.trim().toLowerCase() === 'fernando' && data.profile.plan.templateId === 'hybrid100' && !index.profiles.some((p) => p.name === BLOCK2_NAME)
 
   const pick = (id: string) => {
     switchProfile(id)
