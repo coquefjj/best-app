@@ -21,7 +21,7 @@ export interface LibraryGroup {
 
 const CORE = ['Hanging knee raise', 'Plank', 'Dead bug', 'Side plank', 'Pallof press', 'Kneeling Cable Crunch', 'Copenhagen plank', 'Adductor squeeze', 'Banded lateral walk', 'Side-lying abduction', 'Tibialis raise', 'Hanging leg raise', 'L-sit']
 const EXTRA_LEGS = ['Single-leg calf raise', 'Light hinge']
-const CONDITIONING = ['DB thruster', 'DB swing', 'Burpees', 'Box jump', 'Jump squat', 'Mountain climbers']
+const CONDITIONING = ['DB thruster', 'DB swing', 'Burpees', 'Box jump', 'Jump squat', 'Mountain climbers', 'Row warm-up']
 
 /** Exercises no plan uses yet, so they can still be added from the library. */
 const EXTRAS: (LibraryExercise & { group: string })[] = [
@@ -44,8 +44,9 @@ const sameKey = (name: string) => name.toLowerCase().replace(/-/g, ' ').replace(
 
 function build(active: PlanConfig): LibraryGroup[] {
   const split = resolvePlan({ templateId: 'split3', startDate: '2026-01-01', lengthDays: 100, trainingDays: SPLIT_DEFAULT_DAYS })
+  const block2 = resolvePlan({ templateId: 'hybridBlock2', startDate: '2026-01-01', lengthDays: 100 })
   // The profile's own plan goes first, so its names win when two plans spell an exercise differently.
-  const plans = active.templateId === 'split3' ? [split, resolvePlan(undefined)] : [resolvePlan(undefined), split]
+  const plans = [resolvePlan(undefined), split, block2].sort((a, b) => +(b.templateId === active.templateId) - +(a.templateId === active.templateId))
   const byName = new Map<string, LibraryExercise>()
   for (const plan of plans) {
     for (const session of Object.values(plan.sessions)) {
@@ -70,7 +71,7 @@ function build(active: PlanConfig): LibraryGroup[] {
     const extra = EXTRAS.find((e) => e.name === name)
     if (extra) return extra.group
     for (const g of MUSCLE_GROUPS) {
-      if (g.lifts.includes(name) || g.travelLifts.includes(name) || split.muscleLifts?.[g.id].includes(name)) return g.name
+      if (g.lifts.includes(name) || g.travelLifts.includes(name) || split.muscleLifts?.[g.id].includes(name) || block2.muscleLifts?.[g.id].includes(name)) return g.name
     }
     if (EXTRA_LEGS.includes(name)) return 'Legs'
     if (CORE.includes(name)) return 'Core & stability'

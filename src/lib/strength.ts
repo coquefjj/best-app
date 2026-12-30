@@ -36,9 +36,10 @@ export const sessionValue = (s: LiftSession, unit: LiftHistory['unit']) => (unit
 /** Best set per session for every lift in the muscle groups, from the workout log. */
 export function liftHistories(data: AppData): Map<string, LiftHistory> {
   const byLift = new Map<string, LiftSession[]>()
-  const dates = Object.keys(data.workouts).sort()
+  const workouts = { ...data.pastWorkouts, ...data.workouts }
+  const dates = Object.keys(workouts).sort()
   for (const date of dates) {
-    for (const ex of Object.values(data.workouts[date].exercises)) {
+    for (const ex of Object.values(workouts[date].exercises)) {
       if (ex.mode === 'time') continue
       // A set counts once it was ticked done or has reps typed in.
       const sets = ex.sets.filter((s) => (s.reps ?? 0) > 0 || (s.done && (s.weight ?? 0) > 0))

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import NumberInput from '../components/NumberInput'
 import { formatHuman, addDays, todayISO, formatClock, formatDuration, parseDuration, weekdayOf } from '../lib/date'
 import { MOBILITY_DAILY, TRAVEL_SESSIONS, TRAVEL_TEMPLATES, TRAVEL_GEARS, travelGearOf, SWAP_SESSIONS, SWAP_REASONS, CARDIO_OPTIONS, SWAP_REASONS_SOFTER, SWAP_REASONS_FROM_REST, type DayType, type SwapReason, type TravelGear } from '../data/plan'
-import { activePlan } from '../data/templates'
+import { activePlan, exerciseForWeek } from '../data/templates'
 import RoomHeader from '../components/RoomHeader'
 import DaySwiper from '../components/DaySwiper'
 import MoveThumb from '../components/moves/MoveThumb'
@@ -87,7 +87,10 @@ function WorkoutDay({ iso }: { iso: string }) {
   const kcal = calorieReason(data, iso)
   const workout = data.workouts[iso] ?? emptyWorkout()
   const plan = activePlan()
-  const exerciseDefs = plan.sessions[info.dayType].exercises
+  const exerciseDefs = plan.sessions[info.dayType].exercises?.map((ex) => exerciseForWeek(ex, info.weekNumber))
+  // Lift history reaches back into the block before this one.
+  const history = { ...data.pastWorkouts, ...data.workouts }
+  const lastLogOf = (ex: PlanExercise, name: string) => findLastLog(history, ex.id, iso) ?? (data.pastWorkouts && findLastByName(history, name, iso))
   const modalityOptions = plan.sessions[info.dayType].modalityOptions
 
   const update = (fn: (w: WorkoutDayLog) => WorkoutDayLog) => {
@@ -98,7 +101,7 @@ function WorkoutDay({ iso }: { iso: string }) {
   }
 
   const setOption = (ex: PlanExercise, optionName: string) => {
-    const lastLog = findLastLog(data.workouts, ex.id, iso)
+    const lastLog = lastLogOf(ex, optionName)
     update((w) => {
       const current = w.exercises[ex.id]
       return {
@@ -133,7 +136,7 @@ function WorkoutDay({ iso }: { iso: string }) {
 
   // Exercises from the library apply to this day only; they log sets like the planned ones.
   const addFromLibrary = (lib: LibraryExercise) => {
-    const lastLog = findLastByName(data.workouts, lib.name, iso)
+    const lastLog = findLastByName(history, lib.name, iso)
     const id = `add-${Date.now().toString(36)}`
     update((w) => ({
       ...w,
@@ -466,8 +469,8 @@ function WorkoutDay({ iso }: { iso: string }) {
               <button className="remove-added" aria-label={`Remove ${a.name} from this day`} onClick={() => removeAdded(a.id)}>✕</button>
             </div>
             {log.mode === 'cardio'
-              ? renderCardio(a.id, log, findLastByName(data.workouts, a.name, iso))
-              : renderSets(a.id, log, findLastByName(data.workouts, a.name, iso))}
+              ? renderCardio(a.id, log, findLastByName(history, a.name, iso))
+              : renderSets(a.id, log, findLastByName(history, a.name, iso))}
           </div>
         )
       })}
@@ -524,6 +527,7 @@ function WorkoutDay({ iso }: { iso: string }) {
       {modalityOptions && (
         <div className="card">
           {cardHead("Pick today's session")}
+          {plan.sessions[info.dayType].tip && <p className="subtle">{plan.sessions[info.dayType].tip}</p>}
           {/* The open swap panel already shows the cardio picks. */}
           {!(swapOpen && swap?.to === 'cardio') && <div className="pill-select">
             {modalityOptions.map((opt) => (
@@ -582,8 +586,8 @@ function WorkoutDay({ iso }: { iso: string }) {
           {cardHead('Exercises')}
           {exerciseDefs.map((ex) => {
             const log = workout.exercises[ex.id]
-            const lastLog = findLastLog(data.workouts, ex.id, iso)
             const chosen = log?.chosenOption ?? ex.options[0].name
+            const lastLog = lastLogOf(ex, chosen)
             const cue = ex.options.find((o) => o.name === chosen)?.cue
 
             return (

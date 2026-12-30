@@ -2008,6 +2008,17 @@ details.lift[open] > .lift-summary .lift-name::after {
   cursor: pointer;
 }
 
+.block2-start {
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  padding: 8px 12px 12px;
+}
+
+.profile-sheet > .btn.full + .btn.full,
+.block2-start + .btn.full {
+  margin-top: 8px;
+}
+
 .profile-backup {
   display: flex;
   gap: 8px;

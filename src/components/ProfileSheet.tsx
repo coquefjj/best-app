@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../lib/store'
+import { todayISO } from '../lib/date'
+import { BLOCK2_NAME, startBlock2 } from '../lib/block2'
 
 /** Who is using Quest: switch person, add one, and back up or restore a profile as a file. */
 export default function ProfileSheet({ onClose }: { onClose: () => void }) {
-  const { index, data, switchProfile, removeProfile, exportProfile, importProfile } = useStore()
+  const { index, data, switchProfile, addProfile, removeProfile, exportProfile, importProfile } = useStore()
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
+  const [block2Start, setBlock2Start] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -14,6 +17,9 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  // Offered only on Fernando's own Block 1 profile, until Block 2 exists; others can be on the same plan.
+  const canStartBlock2 = data.profile?.name.trim().toLowerCase() === 'fernando' && data.profile.plan.templateId === 'hybrid100' && !index.profiles.some((p) => p.name === BLOCK2_NAME)
 
   const pick = (id: string) => {
     switchProfile(id)
@@ -56,6 +62,31 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
             )
           })}
         </div>
+        {canStartBlock2 && block2Start == null && (
+          <button className="btn full" onClick={() => setBlock2Start(todayISO())}>
+            Start Block 2
+          </button>
+        )}
+        {canStartBlock2 && block2Start != null && (
+          <div className="block2-start">
+            <div className="field">
+              <label htmlFor="block2-day1">Block 2 Day 1</label>
+              <input id="block2-day1" type="date" value={block2Start} onChange={(e) => e.target.value && setBlock2Start(e.target.value)} />
+            </div>
+            <p className="subtle">
+              Opens a new file, {BLOCK2_NAME}, with your meals, habits and lift history. Block 1 stays saved under {data.profile?.name}.
+            </p>
+            <button
+              className="btn full"
+              onClick={() => {
+                addProfile(startBlock2(data, block2Start))
+                onClose()
+              }}
+            >
+              Create Block 2
+            </button>
+          </div>
+        )}
         <button
           className="btn full"
           onClick={() => {

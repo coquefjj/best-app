@@ -85,10 +85,12 @@ function LiftRow({ lift, color }: { lift: LiftHistory; color: string }) {
 export default function StrengthProgress() {
   const { data } = useStore()
   const histories = liftHistories(data)
-  const planLifts = activePlan().muscleLifts
+  const { muscleLifts: planLifts, travel } = activePlan()
   const groups = MUSCLE_GROUPS.map((g) => {
     const named = planLifts?.[g.id] ?? g.lifts
-    const lifts = [...named, ...(planLifts ? [] : g.travelLifts)].map((name) => histories.get(name)).filter((h): h is LiftHistory => !!h)
+    // Travel lifts, and Block 1's in Block 2, show once logged.
+    const others = travel ? [...g.lifts, ...g.travelLifts] : []
+    const lifts = [...new Set([...named, ...others])].map((name) => histories.get(name)).filter((h): h is LiftHistory => !!h)
     return { ...g, lifts, notLogged: named.filter((name) => !histories.has(name)) }
   })
 

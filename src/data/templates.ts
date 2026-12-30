@@ -19,6 +19,18 @@ import {
   type Phase,
   type PlanExercise,
 } from './plan'
+import {
+  BLOCK2_WEEK,
+  BLOCK2_TIPS,
+  BLOCK2_LOWER,
+  BLOCK2_UPPER,
+  BLOCK2_FULL,
+  BLOCK2_DELOADS,
+  BLOCK2_PHASES,
+  BLOCK2_NUTRITION,
+  BLOCK2_LIFTS,
+  waveWeek,
+} from './block2'
 import type { MuscleGroupId } from '../lib/strength'
 
 export interface PlanSession {
@@ -30,6 +42,8 @@ export interface PlanSession {
   exercises?: PlanExercise[]
   /** Cardio sessions: the menu to pick today's session from. */
   modalityOptions?: string[]
+  /** A short reminder shown on the session's card. */
+  tip?: string
 }
 
 export interface DayMacros {
@@ -58,7 +72,7 @@ export interface PlanConfig {
   muscleLifts?: Record<MuscleGroupId, string[]>
 }
 
-export type TemplateId = 'hybrid100' | 'split3'
+export type TemplateId = 'hybrid100' | 'hybridBlock2' | 'split3'
 
 export interface PlanRef {
   templateId: TemplateId
@@ -112,6 +126,36 @@ function hybrid100(ref: PlanRef): PlanConfig {
       hard: { calories: NUTRITION_TARGETS.hard.calories, protein: NUTRITION_TARGETS.hard.protein, fat: NUTRITION_TARGETS.hard.fat, carbs: NUTRITION_TARGETS.hard.carbs },
     },
   }
+}
+
+/** Fernando's second 100 days: Block 1's shape and travel days with new lifting days, a 4-week wave and a deeper deficit. */
+function hybridBlock2(ref: PlanRef): PlanConfig {
+  const base = hybrid100(ref)
+  const { strengthA: _a, strengthB: _b, strengthC: _c, ...sessions } = base.sessions
+  const week: Record<number, DayType> = {}
+  for (const [wd, d] of Object.entries(BLOCK2_WEEK)) week[Number(wd)] = d.dayType
+  for (const [id, tip] of Object.entries(BLOCK2_TIPS)) sessions[id] = { ...sessions[id], tip }
+  // The plan's three hard days are Strength Lower, Thursday and Saturday; the upper-body days sit in between.
+  sessions.strengthLower = { label: BLOCK2_WEEK[1].label, hard: true, exercises: BLOCK2_LOWER }
+  sessions.strengthUpper = { label: BLOCK2_WEEK[3].label, hard: true, moderate: true, exercises: BLOCK2_UPPER }
+  sessions.strengthFull = { label: BLOCK2_WEEK[5].label, hard: true, moderate: true, exercises: BLOCK2_FULL }
+  return {
+    ...base,
+    templateId: 'hybridBlock2',
+    week,
+    sessions,
+    phases: BLOCK2_PHASES,
+    deloadWeeks: BLOCK2_DELOADS,
+    nutrition: BLOCK2_NUTRITION,
+    muscleLifts: BLOCK2_LIFTS,
+  }
+}
+
+/** An exercise as planned for a week: main lifts on the wave get that week's sets, reps and effort. */
+export function exerciseForWeek(ex: PlanExercise, week: number): PlanExercise {
+  if (!ex.wave) return ex
+  const { sets, reps, note } = waveWeek(week)
+  return { ...ex, target: { sets, reps }, note: ex.note ? `${note} · ${ex.note}` : note }
 }
 
 /** One lift of the 3-day split; `es` is the Spanish name, shown under the English one. */
@@ -204,7 +248,8 @@ export const FERNANDO_PLAN: PlanRef = { templateId: 'hybrid100', startDate: PLAN
 
 export function resolvePlan(ref: PlanRef | undefined): PlanConfig {
   const r = ref ?? FERNANDO_PLAN
-  return r.templateId === 'split3' ? split3(r) : hybrid100(r)
+  if (r.templateId === 'split3') return split3(r)
+  return r.templateId === 'hybridBlock2' ? hybridBlock2(r) : hybrid100(r)
 }
 
 // The plan of the profile on screen. The store sets it whenever the profile's data changes,
