@@ -109,6 +109,10 @@ export const MOVES: Record<string, Move> = {
   'Leg Extension': { file: 'leg-extension.png' },
   'Sumo Squat': { file: 'sumo-squat.png' },
   'Kneeling Cable Crunch': { file: 'kneeling-cable-crunch.png' },
+  'Cable rear-delt fly': {
+    file: 'cable-rear-delt-fly.png',
+    points: ['Cables crossed, one handle in each hand', 'Soft elbows, arms sweep out and back', 'Squeeze the backs of your shoulders', 'Return slowly until your arms cross again'],
+  },
   // Block 2 (data/block2.ts) shows the closest move already drawn.
   'Barbell row': { file: 'row.png' },
   'Incline barbell press': { file: 'incline-db-press.png' },
